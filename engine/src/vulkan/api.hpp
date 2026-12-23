@@ -9,6 +9,9 @@
 
 #include <vulkan/vulkan_core.h>
 #include <vulkan/vulkan_win32.h>
+#elif defined(__APPLE__)
+#include <vulkan/vulkan_core.h>
+#include <vulkan/vulkan_metal.h>
 #else
 #include <vulkan/vulkan_core.h>
 // Xlib itself defines macros such as None and Success. These three names are all that Vulkan takes from it.
@@ -18,7 +21,9 @@ using VisualID = unsigned long;
 #include <vulkan/vulkan_xlib.h>
 #endif
 
-#define ISO_VK_GLOBAL(X) X(vkCreateInstance) X(vkEnumerateInstanceLayerProperties) X(vkEnumerateInstanceVersion)
+#define ISO_VK_GLOBAL(X)                                                                                     \
+  X(vkCreateInstance) X(vkEnumerateInstanceExtensionProperties) X(vkEnumerateInstanceLayerProperties)        \
+  X(vkEnumerateInstanceVersion)
 
 #define ISO_VK_INSTANCE(X)                                                                                   \
   X(vkDestroyInstance) X(vkEnumeratePhysicalDevices) X(vkGetPhysicalDeviceProperties2)                       \
@@ -33,6 +38,8 @@ using VisualID = unsigned long;
 
 #ifdef _WIN32
 #define ISO_VK_PLATFORM(X) X(vkCreateWin32SurfaceKHR)
+#elif defined(__APPLE__)
+#define ISO_VK_PLATFORM(X) X(vkCreateMetalSurfaceEXT)
 #else
 #define ISO_VK_PLATFORM(X) X(vkCreateXlibSurfaceKHR)
 #endif
@@ -54,7 +61,7 @@ using VisualID = unsigned long;
   X(vkCmdPushConstants) X(vkCmdDispatch) X(vkCmdDispatchIndirect) X(vkCmdBeginRendering)                     \
   X(vkCmdEndRendering) X(vkCmdSetViewport) X(vkCmdSetScissor) X(vkCmdSetViewportWithCount)                   \
   X(vkCmdSetScissorWithCount) X(vkCmdBindVertexBuffers) X(vkCmdBindIndexBuffer) X(vkCmdDraw)                 \
-  X(vkCmdDrawIndexed) X(vkCmdDrawIndirect) X(vkCmdDrawIndirectCount) X(vkCmdCopyBuffer) X(vkCmdCopyImage)    \
+  X(vkCmdDrawIndexed) X(vkCmdDrawIndirect) X(vkCmdCopyBuffer) X(vkCmdCopyImage)                              \
   X(vkCmdCopyBufferToImage) X(vkCmdCopyImageToBuffer) X(vkCmdBlitImage)  X(vkCmdFillBuffer)                  \
   X(vkCmdUpdateBuffer) X(vkCmdClearColorImage) X(vkCmdResetQueryPool) X(vkCmdWriteTimestamp2)
 
@@ -78,6 +85,8 @@ ISO_VK_DEVICE_OPTIONAL(ISO_VK_DECLARE)
 
 #ifdef _WIN32
 inline constexpr const char* surface_extension = VK_KHR_WIN32_SURFACE_EXTENSION_NAME;
+#elif defined(__APPLE__)
+inline constexpr const char* surface_extension = VK_EXT_METAL_SURFACE_EXTENSION_NAME;
 #else
 inline constexpr const char* surface_extension = VK_KHR_XLIB_SURFACE_EXTENSION_NAME;
 #endif

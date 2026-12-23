@@ -32,6 +32,10 @@ VKAPI_ATTR VkBool32 VKAPI_CALL onMessage(VkDebugUtilsMessageSeverityFlagBitsEXT 
   return VK_FALSE;
 }
 
+bool lists(const std::vector<VkExtensionProperties>& known, const char* wanted) {
+  return std::ranges::any_of(known, [&](auto& item) { return !std::strcmp(item.extensionName, wanted); });
+}
+
 }  // namespace
 
 void check(VkResult result, const char* what) {
@@ -93,6 +97,17 @@ void Device::createInstance(const Options& options) {
   application.engineVersion = ISO_VERSION;
   application.apiVersion = VK_API_VERSION_1_4;
   VkInstanceCreateInfo info{VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO};
+#ifdef __APPLE__
+  // A driver on top of Metal lacks a few things that Vulkan promises, so the loader only shows it on request.
+  uint32_t count = 0;
+  vkEnumerateInstanceExtensionProperties(nullptr, &count, nullptr);
+  std::vector<VkExtensionProperties> known(count);
+  vkEnumerateInstanceExtensionProperties(nullptr, &count, known.data());
+  if (lists(known, VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME)) {
+    extensions.push_back(VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME);
+    info.flags = VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR;
+  }
+#endif
   info.pNext = options.validate ? &messages : nullptr;
   info.pApplicationInfo = &application;
   info.enabledLayerCount = uint32_t(layers.size());
@@ -110,6 +125,10 @@ void Device::createSurface(void* window) {
   info.hinstance = GetModuleHandle(nullptr);
   info.hwnd = static_cast<HWND>(window);
   check(vkCreateWin32SurfaceKHR(instance, &info, nullptr, &surface), "Connecting to the window");
+#elif defined(__APPLE__)
+  VkMetalSurfaceCreateInfoEXT info{VK_STRUCTURE_TYPE_METAL_SURFACE_CREATE_INFO_EXT};
+  info.pLayer = window;
+  check(vkCreateMetalSurfaceEXT(instance, &info, nullptr, &surface), "Connecting to the window");
 #else
   const auto& [display, number] = *static_cast<const iso_x11_window*>(window);
   VkXlibSurfaceCreateInfoKHR info{VK_STRUCTURE_TYPE_XLIB_SURFACE_CREATE_INFO_KHR};
@@ -178,9 +197,7 @@ void Device::createLogical(const Options& options) {
   vkEnumerateDeviceExtensionProperties(physical, nullptr, &count, nullptr);
   std::vector<VkExtensionProperties> known(count);
   vkEnumerateDeviceExtensionProperties(physical, nullptr, &count, known.data());
-  const auto has = [&](const char* wanted) {
-    return std::ranges::any_of(known, [&](auto& item) { return !std::strcmp(item.extensionName, wanted); });
-  };
+  const auto has = [&](const char* wanted) { return lists(known, wanted); };
   has_rays = !options.software_rays && has(VK_KHR_RAY_QUERY_EXTENSION_NAME) &&
              has(VK_KHR_ACCELERATION_STRUCTURE_EXTENSION_NAME) && has(VK_KHR_DEFERRED_HOST_OPERATIONS_EXTENSION_NAME);
   has_micromaps = has_rays && has(VK_EXT_OPACITY_MICROMAP_EXTENSION_NAME);
@@ -255,6 +272,7 @@ void Device::createLogical(const Options& options) {
 
   std::vector<const char*> extensions;
   if (options.window) extensions.push_back(VK_KHR_SWAPCHAIN_EXTENSION_NAME);
+  if (has("VK_KHR_portability_subset")) extensions.push_back("VK_KHR_portability_subset");  // to say that we know
   if (has_rays) {
     extensions.push_back(VK_KHR_RAY_QUERY_EXTENSION_NAME);
     extensions.push_back(VK_KHR_ACCELERATION_STRUCTURE_EXTENSION_NAME);

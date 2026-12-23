@@ -97,7 +97,8 @@ typedef struct iso_x11_window {
 typedef struct iso_engine_desc {
   uint32_t size;
   uint32_t flags;
-  void* window;          /* HWND or iso_x11_window* to draw into, or NULL to draw only for iso_read_pixels */
+  void* window;          /* HWND, CAMetalLayer* or iso_x11_window* to draw into, or NULL to draw only for
+                          * iso_read_pixels */
   uint32_t width, height; /* of the image in pixels */
   iso_log_function log;  /* may be NULL. Called from any thread */
   void* log_user;
