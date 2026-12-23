@@ -42,7 +42,31 @@ The program looks for `libiso.so`, `libtreegen.so` and `art` in its own folder a
 
 A computer without a graphics card can still run every check with Mesa's software driver. Set `VK_DRIVER_FILES` to its `lvp_icd.json` file, use a small `--size` and allow several minutes for the first frame.
 
-Shaders are the same on both systems. To build without the Slang compiler, pass the generated headers of another build with `-DISO_SPIRV=<build>/engine/shaders`.
+Shaders are the same on all systems. To build without the Slang compiler, pass the generated headers of another build with `-DISO_SPIRV=<build>/engine/shaders`.
+
+### macOS
+
+This port is experimental and there is no package for it. [CorrectRoadH](https://github.com/CorrectRoadH) wrote it for the Alpha and ran that on an Apple M4. Its form for 1.0 has not run on a Mac yet.
+
+Use macOS 13.4 or newer, the command line tools of Xcode 16 or newer, CMake and the Vulkan SDK for macOS. The SDK contains MoltenVK, which passes Vulkan on to Metal. Replace the path with yours.
+
+```sh
+source ~/VulkanSDK/1.4.357.0/setup-env.sh
+git clone https://github.com/SamG-Coder/hearth-and-levy.git
+cd hearth-and-levy
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel 4
+ctest --test-dir build --output-on-failure
+./build/bin/HearthAndLevy
+```
+
+The program looks for `libiso.dylib`, `libtreegen.dylib` and `art` in its own folder. It takes the Vulkan loader from `VULKAN_SDK`, a `libMoltenVK.dylib` beside itself, or what the SDK or Homebrew has installed.
+
+* MoltenVK has no ray queries, so first person and Hero mode are not available. The command view traces its light in software.
+* The game draws one pixel for each point and therefore looks softer on a Retina display.
+* **Command** does the same as **Control**, and **Option** is **Alt**.
+* If you scroll at the edges of a fullscreen game, the pointer can move on to a second display.
+* Settings, saves and the log are in `~/Library/Application Support/HearthAndLevy`.
 
 ### Packages
 
@@ -81,7 +105,7 @@ cmake --build build-treegen --config Release --parallel 4
 | `--panel NAME` | Open a page such as `market`, `research`, `result`, `guide`, `towns` or `settings1` to `settings7` |
 | `--mcp`, `--hidden` | Accept [commands from this computer](mcp.md), with or without a window |
 
-The examples below use PowerShell. On Linux, use `./build/bin/HearthAndLevy` and `./build/bin/test_…` with the same options.
+The examples below use PowerShell. On Linux and macOS, use `./build/bin/HearthAndLevy` and `./build/bin/test_…` with the same options.
 
 ## Checking a match
 
@@ -108,7 +132,7 @@ For long settlement tests, see the [layout and population checks](streets.md) an
 
 ### The same match on every system
 
-A save holds the starting rules and every accepted order. The game replays them and compares the result, so Windows and Linux builds of one version have to compute the same match to the last bit. Compilers and C libraries round sines, arc tangents and interpolations differently. In the rules, use [steady.hpp](../game/src/steady.hpp) in place of `std::sin`, `cos`, `tan`, `atan2` and `hypot`, and write out what `std::lerp` would do. Code that only draws may use the standard functions.
+A save holds the starting rules and every accepted order. The game replays them and compares the result, so the builds of one version for Windows, Linux and macOS have to compute the same match to the last bit. Compilers and C libraries round sines, arc tangents and interpolations differently. In the rules, use [steady.hpp](../game/src/steady.hpp) in place of `std::sin`, `cos`, `tan`, `atan2` and `hypot`, and write out what `std::lerp` would do. Code that only draws may use the standard functions.
 
 Change `wire::protocol` when a rule or message changes after a release. Players of different versions then get a clear message, and older saves stay with the game that wrote them.
 

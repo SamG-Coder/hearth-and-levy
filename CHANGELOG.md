@@ -2,6 +2,10 @@
 
 [Home](README.md) · [Player guide](docs/play.md) · [Releases](https://github.com/SamG-Coder/hearth-and-levy/releases)
 
+## Unreleased
+
+* The sources contain an experimental port to **macOS**, based on the work of [CorrectRoadH](https://github.com/CorrectRoadH). You have to [build it yourself](docs/development.md#macos). First person and Hero mode are not available there.
+
 ## 1.0.0
 
 The first full release, for Windows and Linux. Players of both systems can share a match, and saved towns move between them.

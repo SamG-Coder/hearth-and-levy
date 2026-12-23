@@ -91,6 +91,8 @@ ctest --test-dir build --output-on-failure
 ./build/bin/HearthAndLevy
 ```
 
+The sources also contain an experimental port to [macOS](docs/development.md#macos). It has neither first person nor Hero mode.
+
 The checkout includes the runtime art, editable Blender files and original walk and run actions. Playing and compiling require no Blender installation. The [developer guide](docs/development.md) covers independent library builds, packaging, multiplayer tests, the battle sandbox and 60 Hz animation review.
 
 | Source | Responsibility |
