@@ -302,13 +302,15 @@ int main(int argc, char **argv) try {
   {
     // A worker owns both complete worlds for one pair in succession. There
     // is no shared RNG, ledger or market. Only the index allocator is shared.
-    std::vector<std::jthread> pool;
+    std::vector<std::thread> pool;
     for (uint32_t i = 0; i < std::min(workers, cases); ++i)
       pool.emplace_back([&] {
         for (auto index = next.fetch_add(1); index < cases; index = next.fetch_add(1))
           for (int variant = 0; variant < 2; ++variant)
             run({first + index, int(seconds), bool(variant)}, runs[2 * index + variant]);
       });
+    for (auto &worker : pool)
+      worker.join();
   }
   std::array<Summary, 2> totals;
   int failed = 0;

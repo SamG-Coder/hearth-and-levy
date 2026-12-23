@@ -1,6 +1,7 @@
 #include "table.hpp"
 
 #include <charconv>
+#include <sstream>
 
 namespace treegen {
 
@@ -46,7 +47,13 @@ Table::Table(std::span<const char* const> lines) {
       if (value.starts_with('\'')) row.cells_.push_back({cell.substr(0, split), value.substr(1), 0, true});
       else {
         double number = 0;
+#ifdef __cpp_lib_to_chars
         std::from_chars(value.data(), value.data() + value.size(), number);
+#else  // libc++ cannot do this on macOS before version 26
+        std::istringstream in{std::string(value)};
+        in.imbue(std::locale::classic());
+        in >> number;
+#endif
         row.cells_.push_back({cell.substr(0, split), value, number, false});
       }
       at = end;

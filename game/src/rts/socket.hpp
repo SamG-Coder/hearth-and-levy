@@ -55,10 +55,20 @@ inline int ready(Handle h, short& result) {
 using Handle = int;
 using Length = socklen_t;
 constexpr Handle nowhere = -1;
+// Writing to a connection that the other computer has closed must not end the program. Linux takes this
+// with every message, macOS once for each socket.
+#ifdef __APPLE__
+constexpr int sendFlags = 0;
+#else
 constexpr int sendFlags = MSG_NOSIGNAL;
+#endif
 struct Library {};
 inline void shut(Handle h) { close(h); }
 inline bool detach(Handle h) {
+#ifdef __APPLE__
+  const int on = 1;
+  setsockopt(h, SOL_SOCKET, SO_NOSIGPIPE, &on, sizeof(on));
+#endif
   fcntl(h, F_SETFD, FD_CLOEXEC);
   return fcntl(h, F_SETFL, fcntl(h, F_GETFL, 0) | O_NONBLOCK) == 0;
 }
@@ -77,8 +87,13 @@ bool option(Handle h, int level, int name, const T& value) {
 }
 // Asks a silent connection now and then whether the other computer is still there. It has about 15 seconds.
 inline void probe(Handle h) {
+#ifdef __APPLE__
+  constexpr int idle = TCP_KEEPALIVE;
+#else
+  constexpr int idle = TCP_KEEPIDLE;
+#endif
   option(h, SOL_SOCKET, SO_KEEPALIVE, 1);
-  option(h, IPPROTO_TCP, TCP_KEEPIDLE, 5);
+  option(h, IPPROTO_TCP, idle, 5);
   option(h, IPPROTO_TCP, TCP_KEEPINTVL, 2);
   option(h, IPPROTO_TCP, TCP_KEEPCNT, 5);
 }
@@ -88,8 +103,8 @@ inline void claimPort(Handle h) {
 #ifdef _WIN32
   option(h, SOL_SOCKET, SO_EXCLUSIVEADDRUSE, on);
 #else
-  // Linux refuses a second listener anyway. This only skips the pause that
-  // follows a finished match.
+  // Linux and macOS refuse a second listener anyway. This only skips the pause
+  // that follows a finished match.
   option(h, SOL_SOCKET, SO_REUSEADDR, on);
 #endif
 }
@@ -124,6 +139,25 @@ inline std::vector<std::string> addresses() {
         for (auto* u = a->FirstUnicastAddress; u; u = u->Next)
           add(u->Address.lpSockaddr, a->FirstGatewayAddress != nullptr);
     break;
+  }
+#elif defined(__APPLE__)
+  // Aiming a datagram socket at a distant address tells which of ours leads there. Nothing is sent.
+  sockaddr_in distant{}, own{};
+  distant.sin_family = AF_INET;
+  distant.sin_port = htons(9);
+  inet_pton(AF_INET, "192.0.2.1", &distant.sin_addr);
+  Length size = sizeof(own);
+  if (const Handle aim = socket(AF_INET, SOCK_DGRAM, 0); aim != nowhere) {
+    if (connect(aim, reinterpret_cast<const sockaddr*>(&distant), sizeof(distant)) == 0)
+      getsockname(aim, reinterpret_cast<sockaddr*>(&own), &size);
+    shut(aim);
+  }
+  ifaddrs* list = nullptr;
+  if (getifaddrs(&list) == 0) {
+    for (auto* a = list; a; a = a->ifa_next)
+      if (a->ifa_addr && a->ifa_addr->sa_family == AF_INET && (a->ifa_flags & IFF_UP) && !(a->ifa_flags & IFF_LOOPBACK))
+        add(a->ifa_addr, reinterpret_cast<const sockaddr_in*>(a->ifa_addr)->sin_addr.s_addr == own.sin_addr.s_addr);
+    freeifaddrs(list);
   }
 #else
   std::vector<std::string> gateways;

@@ -14,8 +14,12 @@ constexpr int kept = 3;
 std::string suffix() { return std::format(".v{}{}", wire::protocol & 255, ending); }
 
 std::tm calendar(std::filesystem::file_time_type time) {
-  const auto seconds = std::chrono::system_clock::to_time_t(
-      std::chrono::time_point_cast<std::chrono::system_clock::duration>(std::chrono::clock_cast<std::chrono::system_clock>(time)));
+#ifdef _WIN32
+  const auto moment = std::chrono::clock_cast<std::chrono::system_clock>(time);
+#else
+  const auto moment = std::chrono::file_clock::to_sys(time);  // macOS lacks clock_cast
+#endif
+  const auto seconds = std::chrono::system_clock::to_time_t(std::chrono::time_point_cast<std::chrono::system_clock::duration>(moment));
   std::tm result{};
 #ifdef _WIN32
   localtime_s(&result, &seconds);

@@ -11,6 +11,22 @@
 #include <stdexcept>
 
 namespace battle::platform {
+namespace {
+// Nothing waits for a client, no helper inherits it, and one that has gone does not end the game.
+#ifdef __APPLE__
+constexpr int sendFlags = 0;
+#else
+constexpr int sendFlags = MSG_NOSIGNAL;
+#endif
+void detach(int handle) {
+#ifdef __APPLE__
+  const int on = 1;
+  setsockopt(handle, SOL_SOCKET, SO_NOSIGPIPE, &on, sizeof(on));
+#endif
+  fcntl(handle, F_SETFD, FD_CLOEXEC);
+  fcntl(handle, F_SETFL, fcntl(handle, F_GETFL, 0) | O_NONBLOCK);
+}
+}  // namespace
 struct Endpoint::State {
   int listener = -1, client = -1;
   std::string path, request;
@@ -42,9 +58,10 @@ Endpoint::Endpoint() : state(std::make_unique<State>()) {
   if (s.path.size() >= sizeof(address.sun_path))
     throw std::runtime_error("The path of the local game controller is too long.");
   std::memcpy(address.sun_path, s.path.c_str(), s.path.size() + 1);
-  const int listener = socket(AF_UNIX, SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0);
+  const int listener = socket(AF_UNIX, SOCK_STREAM, 0);
   if (listener < 0)
     throw std::runtime_error("Cannot create the local game controller.");
+  detach(listener);
   unlink(s.path.c_str());
   // Only the owner of this process may connect.
   const mode_t old = umask(0177);
@@ -60,9 +77,10 @@ Endpoint::~Endpoint() = default;
 void Endpoint::poll(const Answer& answer) {
   auto& s = *state;
   if (s.client < 0) {
-    s.client = accept4(s.listener, nullptr, nullptr, SOCK_NONBLOCK | SOCK_CLOEXEC);
+    s.client = accept(s.listener, nullptr, nullptr);
     if (s.client < 0)
       return;
+    detach(s.client);
   }
   const auto waiting = [] { return errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR; };
   char buffer[requestLimit];
@@ -89,7 +107,7 @@ void Endpoint::poll(const Answer& answer) {
     s.sent = 0;
   }
   while (s.sent < s.response.size()) {
-    const ssize_t n = send(s.client, s.response.data() + s.sent, s.response.size() - s.sent, MSG_NOSIGNAL);
+    const ssize_t n = send(s.client, s.response.data() + s.sent, s.response.size() - s.sent, sendFlags);
     if (n <= 0) {
       if (n == 0 || !waiting())
         s.reset();

@@ -38,7 +38,6 @@ uint64_t ScoutRun::digest(uint64_t value) const {
 }
 
 namespace {
-constexpr int day = Community::day;
 
 // The same public, curved caravan roads that are painted through the fog.
 // No query into the layout, owners or buildings of a distant town.

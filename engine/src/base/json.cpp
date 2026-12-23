@@ -1,10 +1,28 @@
 #include "base/json.hpp"
 
 #include <charconv>
+#include <sstream>
 
 #include "base/error.hpp"
 
 namespace iso {
+
+namespace {
+
+// Reads the number at the start of a text. Returns its length, or 0 if there is none.
+size_t readNumber(std::string_view text, double& number) {
+#ifdef __cpp_lib_to_chars
+  const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), number);
+  return error == std::errc() ? size_t(end - text.data()) : 0;
+#else  // libc++ cannot do this on macOS before version 26
+  const std::string digits(text.substr(0, text.find_first_not_of("+-.0123456789eE")));
+  std::istringstream in(digits);
+  in.imbue(std::locale::classic());
+  return in >> number && in.eof() ? digits.size() : 0;
+#endif
+}
+
+}  // namespace
 
 struct Json::Reader {
   std::string_view text;
@@ -75,9 +93,9 @@ struct Json::Reader {
       at += first == 'f' ? 5 : 4;
     } else {
       json.kind_ = Kind::number;
-      const auto [end, error] = std::from_chars(text.data() + at, text.data() + text.size(), json.number_);
-      if (error != std::errc()) stop();
-      at = size_t(end - text.data());
+      const size_t length = readNumber(text.substr(at), json.number_);
+      if (!length) stop();
+      at += length;
     }
     return json;
   }

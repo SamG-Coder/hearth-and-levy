@@ -5,18 +5,18 @@ target_include_directories(terrain PUBLIC src)
 target_link_libraries(terrain PUBLIC iso_options PRIVATE land_noise)
 
 if(WIN32)
-  set(PLATFORM win32)
+  set(PLATFORM_SOURCES window_win32.cpp system_win32.cpp endpoint_win32.cpp)
   set(PLATFORM_LIBRARIES user32 gdi32 shell32 ole32 advapi32)
   set(NETWORK_LIBRARIES ws2_32 iphlpapi)
 else()
   find_package(X11 REQUIRED COMPONENTS Xi Xrandr)
-  set(PLATFORM posix)
+  set(PLATFORM_SOURCES window_x11.cpp system_linux.cpp system_posix.cpp endpoint_posix.cpp)
   set(PLATFORM_LIBRARIES X11::X11 X11::Xi X11::Xrandr)
   set(NETWORK_LIBRARIES)
 endif()
 # Everything that differs between operating systems.
-add_library(platform STATIC src/platform/unpack.cpp src/platform/log.cpp src/platform/system_${PLATFORM}.cpp
-  src/platform/endpoint_${PLATFORM}.cpp src/platform/window_$<IF:$<PLATFORM_ID:Windows>,win32,x11>.cpp)
+list(TRANSFORM PLATFORM_SOURCES PREPEND src/platform/)
+add_library(platform STATIC src/platform/unpack.cpp src/platform/log.cpp ${PLATFORM_SOURCES})
 target_include_directories(platform PUBLIC src)
 target_link_libraries(platform PUBLIC iso_options iso PRIVATE ${PLATFORM_LIBRARIES})
 
