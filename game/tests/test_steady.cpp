@@ -41,7 +41,8 @@ int main() try {
     require(sum->worst < 1.2e-7, "An angle is not exact enough");
   for (float y : {0.f, -0.f})
     for (float x : {0.f, -0.f, 1.f, -1.f})
-      require(steady::atan2(y, x) == std::atan2(y, x), "An angle points the wrong way along an axis");
+      // With floats, a Mac rounds half a turn towards zero.
+      require(steady::atan2(y, x) == float(std::atan2(double(y), double(x))), "An angle points the wrong way along an axis");
   std::printf("%016llx %016llx %016llx %016llx %016llx\n", (unsigned long long)sines.value, (unsigned long long)cosines.value,
               (unsigned long long)tangents.value, (unsigned long long)angles.value, (unsigned long long)lengths.value);
   require(sines.value == 0x67bccaaf8acb1ee4 && cosines.value == 0x94e4c50ada27a4da && tangents.value == 0xeeaf9a2a1d9f0bd8 &&
