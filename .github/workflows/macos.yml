@@ -1,4 +1,4 @@
-# Builds and tests the game on GitHub's Macs, with the oldest and the newest Xcode that should work.
+# Builds and tests the game on GitHub's Macs, with the oldest Xcode that should work and the newest one they have.
 name: macOS
 
 on:
@@ -7,14 +7,14 @@ on:
   workflow_dispatch:
     inputs:
       extra:
-        description: Commands to run on the Mac after the checks
+        description: Commands to run on the Mac in place of the checks
         type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: macos-${{ github.ref }}-${{ github.event_name }}
+  group: macos-${{ github.event_name == 'push' && github.ref || github.run_id }}
   cancel-in-progress: true
 
 defaults:
@@ -23,17 +23,16 @@ defaults:
 
 jobs:
   game:
-    name: ${{ matrix.system }}, ${{ matrix.xcode }}
+    name: Xcode ${{ matrix.xcode }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - {system: macos-15, xcode: Xcode_16.0}
-          - {system: macos-26, xcode: Xcode}
-    runs-on: ${{ matrix.system }}
+        xcode: ["16.0", "26.3"]
+    # Those with macOS 26 are often all in use.
+    runs-on: macos-15
     timeout-minutes: 90
     env:
-      DEVELOPER_DIR: /Applications/${{ matrix.xcode }}.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_${{ matrix.xcode }}.app/Contents/Developer
       # The compiler for shaders, in the version that belongs to the Vulkan SDK 1.4.357.0.
       SLANG: 2026.13.1
       SLANG_SHA256: cf58b42ba87f66f58e0de297da57f4a5c92d00b7e7f38a708d2a4244abd8d003
@@ -66,11 +65,11 @@ jobs:
           cmake --build build -- -k 0 2>&1 | tee build/report/build.log
 
       - name: Test
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && !inputs.extra }}
         run: ctest --test-dir build --output-on-failure --parallel 3
 
       - name: Click through the game
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && !inputs.extra }}
         timeout-minutes: 30
         run: |
           failed=0
@@ -88,7 +87,7 @@ jobs:
           exit $failed
 
       - name: Take pictures
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && !inputs.extra }}
         timeout-minutes: 20
         run: |
           python3 - <<'EOF'
@@ -130,7 +129,7 @@ jobs:
           print(game.stop(), flush=True)
           EOF
 
-      - name: Run the extra commands
+      - name: Run the given commands
         if: ${{ !cancelled() && inputs.extra }}
         timeout-minutes: 30
         env:
@@ -140,6 +139,6 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
-          name: ${{ matrix.system }}-${{ matrix.xcode }}
+          name: xcode-${{ matrix.xcode }}
           path: build/report
           retention-days: 14
