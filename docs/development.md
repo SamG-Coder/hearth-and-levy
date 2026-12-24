@@ -46,7 +46,7 @@ Shaders are the same on all systems. To build without the Slang compiler, pass t
 
 ### macOS
 
-This port is experimental and there is no package for it. [CorrectRoadH](https://github.com/CorrectRoadH) wrote it for the Alpha and ran that on an Apple M4. Its form for 1.0 has not run on a Mac yet.
+This port is experimental and there is no package for it. [CorrectRoadH](https://github.com/CorrectRoadH) wrote it for the Alpha and ran that on an Apple M4. The form for 1.0 is built and tested [on GitHub's Macs](#githubs-macs), but nobody has played it on a Mac of their own yet.
 
 Use macOS 13.4 or newer, the command line tools of Xcode 16 or newer, CMake and the Vulkan SDK for macOS. The SDK contains MoltenVK, which passes Vulkan on to Metal. Replace the path with yours.
 
@@ -62,11 +62,21 @@ ctest --test-dir build --output-on-failure
 
 The program looks for `libiso.dylib`, `libtreegen.dylib` and `art` in its own folder. It takes the Vulkan loader from `VULKAN_SDK`, a `libMoltenVK.dylib` beside itself, or what the SDK or Homebrew has installed.
 
-* MoltenVK has no ray queries, so first person and Hero mode are not available. The command view traces its light in software.
+* MoltenVK has no ray queries, so first person and Hero mode are not available. The command view traces its light in software. Leave out `--spp` in the examples below.
 * The game draws one pixel for each point and therefore looks softer on a Retina display.
 * **Command** does the same as **Control**, and **Option** is **Alt**.
 * If you scroll at the edges of a fullscreen game, the pointer can move on to a second display.
 * Settings, saves and the log are in `~/Library/Application Support/HearthAndLevy`.
+
+#### GitHub's Macs
+
+A [workflow](../.github/workflows/macos.yml) builds every push to `main` and `macos-port-1-0` with Xcode 16.0 and a newer one. It runs all tests, clicks through the game and takes pictures, which stay under **Actions** on GitHub for two weeks. These Macs get Vulkan from Homebrew and have a small virtual graphics card, so they say nothing about speed.
+
+You can also try something there without a Mac of your own. Start the workflow with a file of shell commands, which run in place of the checks. The files they leave in `build/report` are kept like the pictures.
+
+```sh
+gh workflow run macos.yml --ref macos-port-1-0 -F extra=@commands.sh
+```
 
 ### Packages
 

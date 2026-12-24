@@ -22,7 +22,7 @@ void detach(int handle) {
 #ifdef __APPLE__
   const int on = 1, room = 1 << 20;
   setsockopt(handle, SOL_SOCKET, SO_NOSIGPIPE, &on, sizeof(on));
-  // A reply leaves in pieces, one with each frame. In the usual 8 KB, a picture would take a minute.
+  // A reply leaves in pieces, one with each frame. In the usual 8 KB, a picture would take half a minute.
   setsockopt(handle, SOL_SOCKET, SO_SNDBUF, &room, sizeof(room));
 #endif
   fcntl(handle, F_SETFD, FD_CLOEXEC);
