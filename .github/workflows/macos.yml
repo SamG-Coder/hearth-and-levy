@@ -1,0 +1,134 @@
+# Builds and tests the game on GitHub's Macs, with the oldest and the newest Xcode that should work.
+name: macOS
+
+on:
+  push:
+    branches: [main, macos-port-1-0]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  game:
+    name: ${{ matrix.system }}, ${{ matrix.xcode }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {system: macos-15, xcode: Xcode_16.0}
+          - {system: macos-26, xcode: Xcode}
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 90
+    env:
+      DEVELOPER_DIR: /Applications/${{ matrix.xcode }}.app/Contents/Developer
+      # The compiler for shaders, in the version that belongs to the Vulkan SDK 1.4.357.0.
+      SLANG: 2026.13.1
+      SLANG_SHA256: cf58b42ba87f66f58e0de297da57f4a5c92d00b7e7f38a708d2a4244abd8d003
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Show the computer
+        run: |
+          sw_vers
+          clang++ --version
+          cmake --version
+          sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
+          system_profiler SPDisplaysDataType
+
+      - name: Install Vulkan and the shader compiler
+        run: |
+          brew install --quiet vulkan-headers vulkan-loader molten-vk
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/slang.tar.gz" "https://github.com/shader-slang/slang/releases/download/v$SLANG/slang-$SLANG-macos-aarch64.tar.gz"
+          echo "$SLANG_SHA256  $RUNNER_TEMP/slang.tar.gz" | shasum -a 256 --check
+          mkdir "$RUNNER_TEMP/slang"
+          tar -xzf "$RUNNER_TEMP/slang.tar.gz" -C "$RUNNER_TEMP/slang"
+          dirname "$(find "$RUNNER_TEMP/slang" -name slangc -type f)" >> "$GITHUB_PATH"
+
+      - name: Build
+        run: |
+          mkdir -p build/report
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build -- -k 0 2>&1 | tee build/report/build.log
+
+      - name: Test
+        if: ${{ !cancelled() }}
+        run: ctest --test-dir build --output-on-failure --parallel 3
+
+      - name: Click through the game
+        if: ${{ !cancelled() }}
+        timeout-minutes: 30
+        run: |
+          failed=0
+          check() {
+            echo "== $*"
+            perl -e 'alarm 300; exec @ARGV' build/bin/HearthAndLevy --screen "$@" --smoke --spp 1 --size 1460 900 || { echo "ended with $?"; failed=1; }
+          }
+          check lobby --panel war
+          check lobby --panel settings1
+          check town --time 145
+          check town --time 145 --panel family
+          check town --time 145 --panel menu
+          check town --time 145 --panel research
+          check town --panel projects
+          exit $failed
+
+      - name: Take pictures
+        if: ${{ !cancelled() }}
+        timeout-minutes: 20
+        run: |
+          python3 - <<'EOF'
+          import subprocess, sys, time
+          from pathlib import Path
+          sys.path.insert(0, "game/tools/mcp")
+          from link import Game
+
+          report = Path("build/report").resolve()
+          def picture(game, name):
+              time.sleep(1)
+              (report / f"{name}.png").write_bytes(game.frame())
+          def begin(*args):
+              game = Game()
+              game.exe = Path("build/bin/HearthAndLevy").resolve()
+              print(game.start([*args]), flush=True)
+              return game
+
+          game = begin("--hidden", "--size", "1460", "900", "--time", "145", "--data", str(report / "hidden"))
+          picture(game, "town")
+          for name, *page in (("market", "panel", 4), ("settings", "overlay", 1), ("guide", "overlay", 4)):
+              game.command(*page)
+              picture(game, name)
+          game.command("overlay", 0)
+          game.command("panel", 0)
+          game.command("clock", 0, 4)
+          time.sleep(60)
+          picture(game, "later")
+          print(game.command("state"), game.stop(), flush=True)
+
+          game = begin("--screen", "lobby", "--hidden", "--size", "1460", "900")
+          picture(game, "lobby")
+          print(game.stop(), flush=True)
+
+          game = begin("--size", "1280", "720", "--time", "145", "--data", str(report / "window"))
+          time.sleep(3)
+          subprocess.run(["screencapture", "-x", str(report / "screen.png")])
+          picture(game, "window")
+          print(game.stop(), flush=True)
+          EOF
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: ${{ matrix.system }}-${{ matrix.xcode }}
+          path: build/report
+          retention-days: 14
