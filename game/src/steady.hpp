@@ -1,4 +1,5 @@
 #pragma once
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <numbers>
@@ -53,6 +54,13 @@ inline float atan2(float y, float x) {
   if (std::signbit(x))
     angle = pi - angle;
   return float(std::copysign(angle, double(y)));
+}
+// From a to b, with t from 0 to 1. Windows has this as std::lerp, while other systems round twice there.
+inline float lerp(float a, float b, float t) {
+  if (t == 1)
+    return b;
+  const float value = std::fma(t, b - a, a);
+  return a < b ? std::min(value, b) : std::max(value, b);
 }
 inline double hypot(double a, double b) { return std::sqrt(a * a + b * b); }
 inline float hypot(float a, float b) { return float(std::sqrt(double(a) * a + double(b) * b)); }

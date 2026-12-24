@@ -1,9 +1,11 @@
 // The rules have to come out the same on every system, down to the last digit. Otherwise a saved town
 // could not be played back on another computer, or after an update of its C library.
+#include "people/motion.hpp"
 #include "steady.hpp"
 #include <algorithm>
 #include <bit>
 #include <cstdio>
+#include <ranges>
 #include <stdexcept>
 
 namespace {
@@ -28,7 +30,7 @@ int main() try {
     state = state * 1664525u + 1013904223u;
     return (float(state >> 8) * (1.f / 16777216) - .5f) * span;
   };
-  Sum sines, cosines, tangents, angles, lengths;
+  Sum sines, cosines, tangents, angles, lengths, steps;
   for (int i = 0; i < 300000; ++i) {
     const float turn = roll(i % 3 ? 12.f : 8000.f), y = roll(i % 5 ? 3.f : 400.f), x = roll(i % 7 ? 3.f : 400.f), look = roll(2.8f);
     sines.add(steady::sin(turn), std::sin(double(turn)));
@@ -41,11 +43,20 @@ int main() try {
     require(sum->worst < 1.2e-7, "An angle is not exact enough");
   for (float y : {0.f, -0.f})
     for (float x : {0.f, -0.f, 1.f, -1.f})
-      require(steady::atan2(y, x) == std::atan2(y, x), "An angle points the wrong way along an axis");
-  std::printf("%016llx %016llx %016llx %016llx %016llx\n", (unsigned long long)sines.value, (unsigned long long)cosines.value,
-              (unsigned long long)tangents.value, (unsigned long long)angles.value, (unsigned long long)lengths.value);
+      // With floats, a Mac rounds half a turn towards zero.
+      require(steady::atan2(y, x) == float(std::atan2(double(y), double(x))), "An angle points the wrong way along an axis");
+  // From standing to running. A save also checks where everyone is in a step.
+  Stride walk;
+  for (float metres = 0; const int i : std::views::iota(0, 300000)) {
+    if (i % 40 == 0)
+      metres = roll(.24f) + .12f;
+    walk.advance(metres, .05f, 1);
+    steps.add(walk.phase, walk.phase);
+  }
+  for (const Sum* sum : {&sines, &cosines, &tangents, &angles, &lengths, &steps})
+    std::printf("%016llx\n", (unsigned long long)sum->value);
   require(sines.value == 0x67bccaaf8acb1ee4 && cosines.value == 0x94e4c50ada27a4da && tangents.value == 0xeeaf9a2a1d9f0bd8 &&
-              angles.value == 0xd460ea9ea6126bfc && lengths.value == 0x73acd29873950c7e,
+              angles.value == 0xd460ea9ea6126bfc && lengths.value == 0x73acd29873950c7e && steps.value == 0xcf6add3672e5c9f0,
           "This compiler rounds differently. Saved towns would not play back on other systems");
   std::puts("Steady angles passed");
 } catch (const std::exception& error) {

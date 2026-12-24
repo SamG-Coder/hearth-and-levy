@@ -15,8 +15,9 @@ void Stride::advance(float metres,float seconds,float size){
   // and the clock use the same stride length, including mid-transition.
   const float walkSpan=std::clamp(.74f+.18f*pace,.70f,1.055f);
   const float runSpan=std::clamp(.57f+.094f*pace,.75f,1.06f);
-  reach=easeTo(reach,std::lerp(walkSpan,runSpan,run),1.5f);
-  const float length=std::lerp(people::walkLength,people::runLength,run)*reach;
+  // A save checks the steps of everyone too, so they have to agree on every system.
+  reach=easeTo(reach,steady::lerp(walkSpan,runSpan,run),1.5f);
+  const float length=steady::lerp(people::walkLength,people::runLength,run)*reach;
   phase+=distance/length;
   phase-=std::floor(phase);
 }
