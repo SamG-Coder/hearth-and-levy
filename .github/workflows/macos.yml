@@ -5,12 +5,16 @@ on:
   push:
     branches: [main, macos-port-1-0]
   workflow_dispatch:
+    inputs:
+      extra:
+        description: Commands to run on the Mac after the checks
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: macos-${{ github.ref }}
+  group: macos-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 defaults:
@@ -72,7 +76,7 @@ jobs:
           failed=0
           check() {
             echo "== $*"
-            perl -e 'alarm 300; exec @ARGV' build/bin/HearthAndLevy --screen "$@" --smoke --spp 1 --size 1460 900 || { echo "ended with $?"; failed=1; }
+            perl -e 'alarm 300; exec @ARGV' build/bin/HearthAndLevy --screen "$@" --smoke --size 1460 900 || { echo "ended with $?"; failed=1; }
           }
           check lobby --panel war
           check lobby --panel settings1
@@ -125,6 +129,13 @@ jobs:
           picture(game, "window")
           print(game.stop(), flush=True)
           EOF
+
+      - name: Run the extra commands
+        if: ${{ !cancelled() && inputs.extra }}
+        timeout-minutes: 30
+        env:
+          EXTRA: ${{ inputs.extra }}
+        run: bash -eo pipefail -c "$EXTRA"
 
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
