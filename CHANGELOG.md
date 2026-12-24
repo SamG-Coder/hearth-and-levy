@@ -2,6 +2,12 @@
 
 [Home](README.md) · [Player guide](docs/play.md) · [Releases](https://github.com/SamG-Coder/hearth-and-levy/releases)
 
+## 1.0.1
+
+Windows and Linux now open each other's saves of **large matches**. Version 1.0.0 refused about one in six saves on the other system when more than 200 people lived on the map.
+
+Saves that 1.0.0 made on Windows still open. Some large matches that it saved on Linux do not, so keep 1.0.0 to finish those. Nothing else has changed, and players with 1.0.0 and 1.0.1 can share a match.
+
 ## 1.0.0
 
 The first full release, for Windows and Linux. Players of both systems can share a match, and saved towns move between them.

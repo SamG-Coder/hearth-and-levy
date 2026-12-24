@@ -4,8 +4,8 @@
 <h1 align="center">Hearth &amp; Levy</h1>
 <p align="center">A medieval real-time strategy game where every soldier has a home.</p>
 <p align="center">
-  <a href="https://github.com/SamG-Coder/hearth-and-levy/releases/download/v1.0.0/hearth-and-levy-win64.zip"><strong>Download 1.0 for Windows</strong></a>
-  &nbsp; · &nbsp; <a href="https://github.com/SamG-Coder/hearth-and-levy/releases/download/v1.0.0/hearth-and-levy-linux64.tar.gz"><strong>for Linux</strong></a>
+  <a href="https://github.com/SamG-Coder/hearth-and-levy/releases/download/v1.0.1/hearth-and-levy-win64.zip"><strong>Download 1.0.1 for Windows</strong></a>
+  &nbsp; · &nbsp; <a href="https://github.com/SamG-Coder/hearth-and-levy/releases/download/v1.0.1/hearth-and-levy-linux64.tar.gz"><strong>for Linux</strong></a>
   &nbsp; · &nbsp; <a href="docs/play.md">Player guide</a>
   &nbsp; · &nbsp; <a href="#build-and-run">Build from source</a>
   &nbsp; · &nbsp; <a href="docs/development.md">Developer guide</a>
@@ -19,14 +19,14 @@ In **Hearth & Levy** you decide which work the town will pay for, who leads it a
 
 ## Play
 
-**1.0 for Windows and Linux** · Single player and direct LAN multiplayer for up to four towns · Silent
+**1.0.1 for Windows and Linux** · Single player and direct LAN multiplayer for up to four towns · Silent
 
 | | Download | Start |
 | --- | --- | --- |
-| **Windows** 10 or 11, 64-bit | [hearth-and-levy-win64.zip](https://github.com/SamG-Coder/hearth-and-levy/releases/download/v1.0.0/hearth-and-levy-win64.zip) | Extract the whole folder and open **HearthAndLevy.exe**. |
-| **Linux** x86-64, glibc 2.38 or newer | [hearth-and-levy-linux64.tar.gz](https://github.com/SamG-Coder/hearth-and-levy/releases/download/v1.0.0/hearth-and-levy-linux64.tar.gz) | Extract it and run `./HearthAndLevy`. `./add-to-menu.sh` adds it to your applications. |
+| **Windows** 10 or 11, 64-bit | [hearth-and-levy-win64.zip](https://github.com/SamG-Coder/hearth-and-levy/releases/download/v1.0.1/hearth-and-levy-win64.zip) | Extract the whole folder and open **HearthAndLevy.exe**. |
+| **Linux** x86-64, glibc 2.38 or newer | [hearth-and-levy-linux64.tar.gz](https://github.com/SamG-Coder/hearth-and-levy/releases/download/v1.0.1/hearth-and-levy-linux64.tar.gz) | Extract it and run `./HearthAndLevy`. `./add-to-menu.sh` adds it to your applications. |
 
-You need a processor with AVX2 and a graphics driver for Vulkan 1.4. First person and Hero mode also need a graphics card with hardware ray tracing. On Linux the game uses X11, or XWayland on a Wayland desktop. The [release page](https://github.com/SamG-Coder/hearth-and-levy/releases/tag/v1.0.0) has the checksums, and the [changelog](CHANGELOG.md) lists what is new.
+You need a processor with AVX2 and a graphics driver for Vulkan 1.4. First person and Hero mode also need a graphics card with hardware ray tracing. On Linux the game uses X11, or XWayland on a Wayland desktop. The [release page](https://github.com/SamG-Coder/hearth-and-levy/releases/tag/v1.0.1) has the checksums, and the [changelog](CHANGELOG.md) lists what is new.
 
 * **Quick game** starts on Plains with eight adults in four households. Follow the founding objective, find a site for a farm and check the household pantries before spending the last of your timber. **How to play** in the main menu covers the first day.
 * **Frontier** puts you in charge of 64 adults. Appoint a leader, set a wage tax and choose which districts to grow. The download includes a `Frontier` starter with a leader already appointed.

@@ -60,7 +60,7 @@ Press **Escape** until **Match** opens and choose **Save town**. Every save gets
 
 The host rebuilds the town from its starting rules and all accepted orders, then checks the result against the save. A long match takes a little while. **Cancel** stops it. The town starts paused. Press **Space** to go on.
 
-A save belongs to one version of the game. Version 1.0 leaves saves of the Alpha and the previews untouched but cannot open them. Keep the old game for those. Windows and Linux can open each other's saves. A saved match holds up to six hours of game time and 500,000 orders. A hosted save stays with the host, because it contains the orders of every player.
+Windows and Linux can open each other's saves. Version 1.0.1 also opens those of 1.0.0, except for some large matches that 1.0.0 saved on Linux. It leaves saves of the Alpha and the previews untouched but cannot open them. Keep the old game for those. A saved match holds up to six hours of game time and 500,000 orders. A hosted save stays with the host, because it contains the orders of every player.
 
 **Settings → Game → Open folder** shows the files.
 

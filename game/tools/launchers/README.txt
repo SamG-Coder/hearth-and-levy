@@ -81,7 +81,8 @@ Saved towns
   all of them. A match on the network can be hosted again on another
   day. Players return to their towns under the same names.
 
-  Saves belong to one version. Towns of the Alpha need the Alpha.
+  Saves of 1.0.0 open too, except for some large matches that it
+  saved on Linux. Towns of the Alpha need the Alpha.
 
   Windows     %LOCALAPPDATA%\HearthAndLevy
   Linux       ~/.local/share/hearth-and-levy
