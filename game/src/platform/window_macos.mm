@@ -427,7 +427,7 @@ Window::Window(const Options& options) : native(std::make_unique<Native>()) {
     [app activateIgnoringOtherApps:YES];
     if ((n.first = options.fullscreen))
       fullscreen(true);
-    else if (options.maximised)
+    else if (options.maximised && !n.window.isZoomed)  // one that already fills the screen would shrink
       [n.window zoom:nil];
   }
 }
