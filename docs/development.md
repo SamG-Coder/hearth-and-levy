@@ -132,7 +132,7 @@ For long settlement tests, see the [layout and population checks](streets.md) an
 
 ### The same match on every system
 
-A save holds the starting rules and every accepted order. The game replays them and compares the result, so the builds of one version for Windows, Linux and macOS have to compute the same match to the last bit. Compilers and C libraries round sines, arc tangents and interpolations differently. In the rules, use [steady.hpp](../game/src/steady.hpp) in place of `std::sin`, `cos`, `tan`, `atan2` and `hypot`, and write out what `std::lerp` would do. Code that only draws may use the standard functions.
+A save holds the starting rules and every accepted order. The game replays them and compares the result, so the builds of one version for Windows, Linux and macOS have to compute the same match to the last bit. Compilers and C libraries round sines, arc tangents and interpolations differently. In the rules, use [steady.hpp](../game/src/steady.hpp) in place of `std::sin`, `cos`, `tan`, `atan2`, `hypot` and `lerp`. The same goes for everything that a player's view contains, such as the stride of a person, because a save checks the views too. Code that only draws may use the standard functions.
 
 Change `wire::protocol` when a rule or message changes after a release. Players of different versions then get a clear message, and older saves stay with the game that wrote them.
 

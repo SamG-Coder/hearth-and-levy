@@ -5,6 +5,7 @@
 ## Unreleased
 
 * The sources contain an experimental port to **macOS**, based on the work of [CorrectRoadH](https://github.com/CorrectRoadH). You have to [build it yourself](docs/development.md#macos). First person and Hero mode are not available there.
+* Windows and Linux open each other's saves of **large towns**. Version 1.0 refused about one in six of them. A large town that 1.0 saved on Linux may not open in this version.
 
 ## 1.0.0
 
